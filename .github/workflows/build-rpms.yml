@@ -2,8 +2,6 @@ name: Build RPMs
 
 on:
   push:
-    tags-ignore:
-      - '**'
   pull_request:
   workflow_dispatch:
   workflow_call:

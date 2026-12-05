@@ -26,7 +26,7 @@ jobs:
         with:
           path: artifacts
 
-      - name: Check RPM versions and create release
+      - name: Validate RPM version and release, then create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=${TAG#v}
-          if [[ -z "$version" || "$TAG" != "v$version" ]]; then
+          version_release=${TAG#v}
+          if [[ "$TAG" != v* || "$version_release" != *-* || -z "${version_release%-*}" || -z "${version_release##*-}" ]]; then
             echo "Invalid release tag: $TAG" >&2
             exit 1
           fi
@@ -53,9 +53,15 @@ jobs:
           fi
 
           for rpm in "${rpms[@]}"; do
-            rpm_version=$(rpm -qp --qf '%{VERSION}' "$rpm")
-            if [[ "$rpm_version" != "$version" ]]; then
-              echo "$rpm has version $rpm_version; tag $TAG requires $version" >&2
+            rpm_version_release=$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$rpm")
+            # Remove the Fedora or Enterprise Linux distribution suffix.
+            dist_suffix='\.(fc|el)[0-9]+([._][[:alnum:]]+)*$'
+            package_version_release=$rpm_version_release
+            if [[ "$package_version_release" =~ $dist_suffix ]]; then
+              package_version_release=${package_version_release%"${BASH_REMATCH[0]}"}
+            fi
+            if [[ "$package_version_release" != "$version_release" ]]; then
+              echo "$rpm has version-release $rpm_version_release; tag $TAG requires $version_release" >&2
               exit 1
             fi
           done

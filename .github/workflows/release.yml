@@ -1,0 +1,63 @@
+name: Release RPMs
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-rpms.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Install RPM tools
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Check RPM versions and create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=${TAG#v}
+          if [[ -z "$version" || "$TAG" != "v$version" ]]; then
+            echo "Invalid release tag: $TAG" >&2
+            exit 1
+          fi
+
+          shopt -s nullglob
+          sources=(artifacts/srpm/*.src.rpm)
+          binaries=(artifacts/rpm-*/*.rpm)
+          rpms=("${sources[@]}")
+          for rpm in "${binaries[@]}"; do
+            [[ "$rpm" == *.src.rpm ]] || rpms+=("$rpm")
+          done
+          if (( ${#sources[@]} == 0 || ${#rpms[@]} == ${#sources[@]} )); then
+            echo "Expected at least one source RPM and one binary RPM" >&2
+            exit 1
+          fi
+
+          for rpm in "${rpms[@]}"; do
+            rpm_version=$(rpm -qp --qf '%{VERSION}' "$rpm")
+            if [[ "$rpm_version" != "$version" ]]; then
+              echo "$rpm has version $rpm_version; tag $TAG requires $version" >&2
+              exit 1
+            fi
+          done
+
+          gh release create "$TAG" "${rpms[@]}" --verify-tag --title "$TAG" --generate-notes

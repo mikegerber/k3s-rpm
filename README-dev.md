@@ -14,6 +14,10 @@ source RPM. A direct `rpmbuild -bs` does not run `%prep` or verify them.
 Run `just srpm` to download and verify the sources and build only the source
 RPM; the GitHub workflow uses the same recipe.
 
+Pushing a tag such as `v1.37.3+k3s1` builds the RPMs and creates a GitHub
+release after checking that every package's version matches the tag without
+its leading `v`. The source and binary RPMs are attached to the release.
+
 
 ## Updating
 

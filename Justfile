@@ -2,8 +2,15 @@
 
 default: build
 
-build:
+sources:
   spectool -g k3s.spec
-  # Verify sources before the SRPM is created via -bp; -ba runs %prep later.
+
+verify: sources
+  # Verify sources before creating the SRPM; -bs skips %prep and -ba runs it later.
   rpmbuild -bp k3s.spec --define "_sourcedir $(pwd)"
+
+srpm: verify
+  rpmbuild -bs k3s.spec --define "_sourcedir $(pwd)"
+
+build: verify
   rpmbuild -ba k3s.spec --define "_sourcedir $(pwd)"

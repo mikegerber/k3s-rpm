@@ -1,8 +1,5 @@
 name: Build RPMs
 
-env:
-  PACKAGE_NAME: k3s
-
 on:
   push:
   pull_request:
@@ -20,23 +17,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install RPM and other build tools
-        run: dnf install -y coreutils gawk rpm-build rpmdevtools spectool systemd-rpm-macros
+        run: dnf install -y coreutils gawk just rpm-build rpmdevtools spectool systemd-rpm-macros
 
       - name: Set up RPM build tree
         run: rpmdev-setuptree
 
-      - name: Download sources
-        run: |
-          spectool -g "$PACKAGE_NAME".spec
-
-      - name: Verify source checksums
-        run: |
-          # -bs creates the SRPM without running %prep, so run -bp (= prep) explicitely
-          rpmbuild -bp "$PACKAGE_NAME".spec --define "_sourcedir $(pwd)"
-
       - name: Build SRPM
-        run: |
-          rpmbuild -bs "$PACKAGE_NAME".spec --define "_sourcedir $(pwd)"
+        run: just srpm
 
       - name: Upload SRPM
         uses: actions/upload-artifact@v7

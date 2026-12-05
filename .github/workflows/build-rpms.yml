@@ -31,7 +31,7 @@ jobs:
 
       - name: Verify source checksums
         run: |
-          # -bs creates the SRPM without running %prep.
+          # -bs creates the SRPM without running %prep, so run -bp (= prep) explicitely
           rpmbuild -bp "$PACKAGE_NAME".spec --define "_sourcedir $(pwd)"
 
       - name: Build SRPM

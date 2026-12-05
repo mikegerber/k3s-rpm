@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install RPM and other build tools
-        run: dnf install -y rpm-build rpmdevtools spectool
+        run: dnf install -y coreutils gawk rpm-build rpmdevtools spectool systemd-rpm-macros
 
       - name: Set up RPM build tree
         run: rpmdev-setuptree
@@ -28,6 +28,11 @@ jobs:
       - name: Download sources
         run: |
           spectool -g "$PACKAGE_NAME".spec
+
+      - name: Verify source checksums
+        run: |
+          # -bs creates the SRPM without running %prep.
+          rpmbuild -bp "$PACKAGE_NAME".spec --define "_sourcedir $(pwd)"
 
       - name: Build SRPM
         run: |

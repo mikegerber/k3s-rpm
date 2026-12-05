@@ -7,6 +7,10 @@ just build
 ```
 
 This yields the RPMs in your `~/rpmbuild/RPMS` directory by default.
+The source RPM contains the upstream binaries and checksums for both x86_64
+and aarch64, so it can be rebuilt on either architecture.
+The build runs `%prep` first to verify both checksums before creating the
+source RPM. A direct `rpmbuild -bs` does not run `%prep` or verify them.
 
 
 ## Updating

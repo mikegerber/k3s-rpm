@@ -8,7 +8,7 @@
 
 Name:           k3s
 Version:        %{k3s_version}
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Lightweight Kubernetes
 
 License:        Apache-2.0
@@ -16,28 +16,29 @@ URL:            https://k3s.io
 ExclusiveArch:  x86_64 aarch64
 
 
-%ifarch x86_64
-%global k3s_upstream_arch amd64
-%global k3s_upstream_binary k3s
-%else
-%ifarch aarch64
-%global k3s_upstream_arch arm64
-%global k3s_upstream_binary k3s-arm64
-%endif
-%endif
-
-Source0:  https://github.com/k3s-io/k3s/releases/download/%{k3s_upstream_version}/k3s#/k3s-%{k3s_upstream_version}-%{k3s_upstream_arch}
-Source10: https://github.com/k3s-io/k3s/releases/download/%{k3s_upstream_version}/sha256sum-%{k3s_upstream_arch}.txt#/sha256sum-%{k3s_upstream_version}-%{k3s_upstream_arch}.txt
+Source0:  https://github.com/k3s-io/k3s/releases/download/%{k3s_upstream_version}/k3s#/k3s-%{k3s_upstream_version}-amd64
+Source4:  https://github.com/k3s-io/k3s/releases/download/%{k3s_upstream_version}/k3s-arm64#/k3s-%{k3s_upstream_version}-arm64
+Source10: https://github.com/k3s-io/k3s/releases/download/%{k3s_upstream_version}/sha256sum-amd64.txt#/sha256sum-%{k3s_upstream_version}-amd64.txt
+Source11: https://github.com/k3s-io/k3s/releases/download/%{k3s_upstream_version}/sha256sum-arm64.txt#/sha256sum-%{k3s_upstream_version}-arm64.txt
 
 Source1:        k3s.service
 Source2:        k3s.sysconfig
 
 Source3:  https://raw.githubusercontent.com/k3s-io/k3s/refs/heads/main/LICENSE
 
+%ifarch x86_64
+%global k3s_binary_source %{SOURCE0}
+%else
+%ifarch aarch64
+%global k3s_binary_source %{SOURCE4}
+%endif
+%endif
+
 Requires:       k3s-selinux
 Requires:       systemd
 
 BuildRequires:  coreutils
+BuildRequires:  gawk
 BuildRequires:  systemd-rpm-macros
 
 
@@ -48,23 +49,29 @@ computing, development, and single-node installations.
 
 
 %prep
-# Verify the downloaded release binary against the checksum file
-# published with the same upstream release.
+# Verify both release binaries against their upstream checksum files.
+verify_checksum() {
+    binary=$1
+    checksums=$2
+    upstream_name=$3
+    expected=$(awk -v name="$upstream_name" '$2 == name { print $1 }' "$checksums")
+    actual=$(sha256sum "$binary" | awk '{ print $1 }')
 
-expected=$(awk '$2 == "%{k3s_upstream_binary}" { print $1 }' %{SOURCE10})
-actual=$(sha256sum %{SOURCE0} | awk '{ print $1 }')
+    if [ -z "$expected" ]; then
+        echo "Could not find checksum for $upstream_name in $checksums" >&2
+        return 1
+    fi
 
-if [ -z "$expected" ]; then
-    echo "Could not find k3s checksum in %{SOURCE10}" >&2
-    exit 1
-fi
+    if [ "$expected" != "$actual" ]; then
+        echo "Checksum mismatch for $upstream_name:" >&2
+        echo "  expected: $expected" >&2
+        echo "  actual:   $actual" >&2
+        return 1
+    fi
+}
 
-if [ "$expected" != "$actual" ]; then
-    echo "Checksum mismatch:" >&2
-    echo "  expected: $expected" >&2
-    echo "  actual:   $actual" >&2
-    exit 1
-fi
+verify_checksum %{SOURCE0} %{SOURCE10} k3s
+verify_checksum %{SOURCE4} %{SOURCE11} k3s-arm64
 
 cp %{SOURCE3} LICENSE
 
@@ -74,7 +81,7 @@ cp %{SOURCE3} LICENSE
 
 
 %install
-install -Dpm0755 %{SOURCE0} %{buildroot}%{_bindir}/k3s
+install -Dpm0755 %{k3s_binary_source} %{buildroot}%{_bindir}/k3s
 
 ln -s k3s %{buildroot}%{_bindir}/kubectl
 ln -s k3s %{buildroot}%{_bindir}/crictl
@@ -115,6 +122,11 @@ install -d %{buildroot}%{_sysconfdir}/rancher/k3s
 
 
 %changelog
+* Sat Dec 05 2026 Mike Gerber <mike@mike-gerber.de> - 1.37.3+k3s1-3
+- Update to 1.37.3+k3s1
+- Include binaries and checksums for both architectures in the source RPM
+- Verify both binaries before building the source RPM
+
 * Mon Nov 16 2026 Mike Gerber <mike@mike-gerber.de> - 1.37.2+k3s1-2
 - Bump to 1.37.2+k3s1
 - Install kubectl, crictl, ctr symlinks

@@ -16,7 +16,7 @@ RPM; the GitHub workflow uses the same recipe.
 
 Pushing a tag such as `v1.37.3+k3s1-3` builds the RPMs and creates a GitHub
 release after checking that every package's version and release match the tag
-without its leading `v` and excluding RPM distribution suffixes such as `.fc43`
+without its leading `v` and excluding RPM distribution suffixes such as `.fc45`
 and `.el10`. The source and binary RPMs are attached to the release.
 
 

@@ -8,7 +8,7 @@
 
 Name:           k3s
 Version:        %{k3s_version}
-Release:        3%{?dist}
+Release:        1%{?dist}
 Summary:        Lightweight Kubernetes
 
 License:        Apache-2.0
@@ -122,6 +122,9 @@ install -d %{buildroot}%{_sysconfdir}/rancher/k3s
 
 
 %changelog
+* Sat Dec 19 2026 Mike Gerber <mike@mike-gerber.de> - 1.37.4+k3s1-1
+- Update to 1.37.4+k3s1-1
+
 * Sat Dec 05 2026 Mike Gerber <mike@mike-gerber.de> - 1.37.3+k3s1-3
 - Update to 1.37.3+k3s1
 - Include binaries and checksums for both architectures in the source RPM
